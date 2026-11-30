@@ -31,7 +31,16 @@ if [[ ($action == deploy || $action == deploy-tf) && $key_arn != arn:*:secretsma
 fi
 
 aw() {
-  aws --region "$region" "$@"
+  # Preserve AWS resource names such as /ecs/... under MSYS/Git Bash.
+  MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*' aws --region "$region" "$@"
+}
+
+aws_file_path() {
+  # Windows AWS CLI cannot open Bash paths such as /tmp/... inside file://.
+  case "${OSTYPE:-}" in
+    msys*|cygwin*) cygpath -m "$1" ;;
+    *) printf '%s\n' "$1" ;;
+  esac
 }
 
 load_cli_state() {
@@ -67,13 +76,13 @@ apply_stack() {
     role_flags=(--role-arn "$AWS_CLOUDFORMATION_ROLE_ARN")
   fi
   if [[ $# == 0 ]]; then
-    aw cloudformation create-stack --stack-name "$name" --template-body "file://$root/aws/infra.yaml" \
+    aw cloudformation create-stack --stack-name "$name" --template-body "file://$(aws_file_path "$root/aws/infra.yaml")" \
       --capabilities CAPABILITY_IAM --tags "Key=course,Value=day16" "Key=day16_owner,Value=$owner" \
       "${role_flags[@]+"${role_flags[@]}"}" --parameters "ParameterKey=StudentCidr,ParameterValue=$student_cidr"
     aw cloudformation wait stack-create-complete --stack-name "$name"
     return
   fi
-  aw cloudformation deploy --stack-name "$name" --template-file "$root/aws/infra.yaml" \
+  aw cloudformation deploy --stack-name "$name" --template-file "$(aws_file_path "$root/aws/infra.yaml")" \
     --capabilities CAPABILITY_IAM --tags course=day16 "day16_owner=$owner" --no-fail-on-empty-changeset \
     "${role_flags[@]+"${role_flags[@]}"}" --parameter-overrides "StudentCidr=$student_cidr" "$@"
 }
@@ -202,7 +211,7 @@ case "$action" in
     trap 'rm -f "$key_input"' EXIT
     python3 "$root/app/read_key.py" "$env_file" > "$key_input"
     aw secretsmanager create-secret --name "day16/$name/llm-api-key/$provider" \
-      --secret-string "file://$key_input" --tags Key=course,Value=day16 --query ARN --output text
+      --secret-string "file://$(aws_file_path "$key_input")" --tags Key=course,Value=day16 --query ARN --output text
     ;;
   endpoint) endpoint ;;
   verify)

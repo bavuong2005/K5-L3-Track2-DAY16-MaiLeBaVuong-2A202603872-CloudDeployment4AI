@@ -1,0 +1,12 @@
+cloud=AWS
+method=CLI-CloudFormation
+lab=day16-2a202603872-cli
+region=ap-southeast-2
+release=v1
+{
+    "UserId": "[USER_ID]",
+    "Account": "[ACCOUNT_ID]",
+    "Arn": "arn:aws:iam::[ACCOUNT_ID]:user/day16-2a202603872"
+}
+gemini gemini-3.1-flash-lite
+LLM key configured

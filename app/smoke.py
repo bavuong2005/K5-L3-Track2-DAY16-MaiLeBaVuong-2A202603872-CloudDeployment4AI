@@ -6,6 +6,9 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 
+# Windows terminals/pipes can default to cp1258, which cannot encode all Vietnamese.
+sys.stdout.reconfigure(encoding="utf-8")
+
 base_url = os.environ["DAY16_SERVICE_URL"].rstrip("/")
 token = os.environ.get("DAY16_ID_TOKEN", "")
 
