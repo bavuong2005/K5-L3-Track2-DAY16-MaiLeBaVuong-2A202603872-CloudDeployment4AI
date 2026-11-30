@@ -23,5 +23,3 @@ terraform.rc
 # Python local artifacts
 .venv/
 __pycache__/
-
-AWS_CLI_LAB_PLAN.md
